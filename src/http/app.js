@@ -17,6 +17,7 @@ import { randomBytes } from 'node:crypto';
 import { createClock } from '../lib/clock.js';
 import { config } from '../config.js';
 import { openApiDocument } from './openapi.js';
+import { withSecurityHeaders, headersFor } from './securityHeaders.js';
 
 // Kept here so older imports of readJsonBody still work.
 export { readJsonBody } from './body.js';
@@ -34,10 +35,10 @@ const MIME_TYPES = {
 // Every error leaves the server in this one shape: { error: { code, message } }
 function sendJson(res, status, body) {
   const text = JSON.stringify(body);
-  res.writeHead(status, {
+  res.writeHead(status, withSecurityHeaders({
     'Content-Type': 'application/json; charset=utf-8',
     'Content-Length': Buffer.byteLength(text),
-  });
+  }));
   res.end(text);
 }
 
@@ -89,7 +90,7 @@ async function serveStatic(res, pathname) {
   try {
     const data = await readFile(target);
     const type = MIME_TYPES[path.extname(target)] ?? 'application/octet-stream';
-    res.writeHead(200, { 'Content-Type': type, 'Content-Length': data.length });
+    res.writeHead(200, { ...headersFor(pathname, type), 'Content-Length': data.length });
     res.end(data);
   } catch {
     sendError(res, 404, 'NOT_FOUND', 'Not found');
