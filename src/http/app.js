@@ -12,6 +12,7 @@ import { createEventService } from '../services/eventService.js';
 import { createBookingService } from '../services/bookingService.js';
 import { createWaitlistService } from '../services/waitlistService.js';
 import { createAuthService } from '../services/authService.js';
+import { createCheckinService } from '../services/checkinService.js';
 import { randomBytes } from 'node:crypto';
 import { createClock } from '../lib/clock.js';
 import { config } from '../config.js';
@@ -62,6 +63,10 @@ const STATUS_BY_CODE = {
   OFFER_EXPIRED: 409,
   EMAIL_TAKEN: 409,
   INVALID_CREDENTIALS: 401,
+  INVALID_TICKET: 400,
+  ALREADY_CHECKED_IN: 409,
+  TICKET_CANCELLED: 409,
+  NOT_PAID: 409,
 };
 
 async function serveStatic(res, pathname) {
@@ -98,6 +103,7 @@ export function createApp({
   paymentGateway = createMockPaymentGateway(),
   clock = createClock(),
   tokenSecret = randomBytes(32).toString('hex'),
+  ticketSecret = randomBytes(32).toString('hex'),
 } = {}) {
   const router = createRouter();
 
@@ -114,7 +120,8 @@ export function createApp({
     }
   });
   const authService = createAuthService(repository, { secret: tokenSecret });
-  registerApiRoutes(router, { eventService, bookingService, waitlistService, authService, tokenSecret });
+  const checkinService = createCheckinService(repository, { ticketSecret });
+  registerApiRoutes(router, { eventService, bookingService, waitlistService, authService, checkinService, tokenSecret });
 
   const server = createServer(async (req, res) => {
     try {

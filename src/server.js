@@ -15,7 +15,13 @@ if (!tokenSecret) {
   tokenSecret = randomBytes(32).toString('hex');
   console.log('TOKEN_SECRET is not set. Using a temporary one: everyone must log in again after a restart.');
 }
-const server = createApp({ repository, tokenSecret });
+// The ticket secret is separate from the login secret and also comes from the environment.
+let ticketSecret = process.env.TICKET_SECRET;
+if (!ticketSecret) {
+  ticketSecret = randomBytes(32).toString('hex');
+  console.log('TICKET_SECRET is not set. Using a temporary one: old ticket codes stop working after a restart.');
+}
+const server = createApp({ repository, tokenSecret, ticketSecret });
 
 // Every 30 seconds: cancel unpaid bookings that ran out of time.
 const waitlist = createWaitlistService(repository);
