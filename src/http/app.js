@@ -12,10 +12,12 @@ import { createEventService } from '../services/eventService.js';
 import { createBookingService } from '../services/bookingService.js';
 import { createWaitlistService } from '../services/waitlistService.js';
 import { createAuthService } from '../services/authService.js';
+import { createCheckinService } from '../services/checkinService.js';
 import { randomBytes } from 'node:crypto';
 import { createClock } from '../lib/clock.js';
 import { config } from '../config.js';
 import { openApiDocument } from './openapi.js';
+import { withSecurityHeaders, headersFor } from './securityHeaders.js';
 
 // Kept here so older imports of readJsonBody still work.
 export { readJsonBody } from './body.js';
@@ -33,10 +35,10 @@ const MIME_TYPES = {
 // Every error leaves the server in this one shape: { error: { code, message } }
 function sendJson(res, status, body) {
   const text = JSON.stringify(body);
-  res.writeHead(status, {
+  res.writeHead(status, withSecurityHeaders({
     'Content-Type': 'application/json; charset=utf-8',
     'Content-Length': Buffer.byteLength(text),
-  });
+  }));
   res.end(text);
 }
 
@@ -62,6 +64,10 @@ const STATUS_BY_CODE = {
   OFFER_EXPIRED: 409,
   EMAIL_TAKEN: 409,
   INVALID_CREDENTIALS: 401,
+  INVALID_TICKET: 400,
+  ALREADY_CHECKED_IN: 409,
+  TICKET_CANCELLED: 409,
+  NOT_PAID: 409,
 };
 
 async function serveStatic(res, pathname) {
@@ -84,7 +90,7 @@ async function serveStatic(res, pathname) {
   try {
     const data = await readFile(target);
     const type = MIME_TYPES[path.extname(target)] ?? 'application/octet-stream';
-    res.writeHead(200, { 'Content-Type': type, 'Content-Length': data.length });
+    res.writeHead(200, { ...headersFor(pathname, type), 'Content-Length': data.length });
     res.end(data);
   } catch {
     sendError(res, 404, 'NOT_FOUND', 'Not found');
@@ -98,6 +104,7 @@ export function createApp({
   paymentGateway = createMockPaymentGateway(),
   clock = createClock(),
   tokenSecret = randomBytes(32).toString('hex'),
+  ticketSecret = randomBytes(32).toString('hex'),
 } = {}) {
   const router = createRouter();
 
@@ -114,7 +121,8 @@ export function createApp({
     }
   });
   const authService = createAuthService(repository, { secret: tokenSecret });
-  registerApiRoutes(router, { eventService, bookingService, waitlistService, authService, tokenSecret });
+  const checkinService = createCheckinService(repository, { ticketSecret });
+  registerApiRoutes(router, { eventService, bookingService, waitlistService, authService, checkinService, tokenSecret });
 
   const server = createServer(async (req, res) => {
     try {

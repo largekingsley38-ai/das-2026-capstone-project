@@ -11,7 +11,7 @@ function bearerToken(req) {
   return header.slice(7).trim();
 }
 
-export function registerApiRoutes(router, { eventService, bookingService, waitlistService, authService, tokenSecret }) {
+export function registerApiRoutes(router, { eventService, bookingService, waitlistService, authService, checkinService, tokenSecret }) {
   // Who is calling? Read from the signed token, never from a plain header.
   const caller = (req) => verifyToken(bearerToken(req), { secret: tokenSecret });
   const callerId = (req) => caller(req).sub;
@@ -29,6 +29,14 @@ export function registerApiRoutes(router, { eventService, bookingService, waitli
   router.post('/api/auth/login', async ({ req }) => {
     const body = await readJsonBody(req);
     return { body: await authService.login(body) };
+  });
+
+  // Staff only: scan a ticket code at the door.
+  router.post('/api/checkin', async ({ req }) => {
+    requireRole(req, 'staff');
+    const body = await readJsonBody(req);
+    const checkin = await checkinService.checkIn(body?.code);
+    return { body: { checkin } };
   });
 
   router.get('/api/auth/me', async ({ req }) => {
