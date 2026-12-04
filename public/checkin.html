@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Check-in | Event Ticketing</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <header>
+    <h1>Event Ticketing</h1>
+    <nav id="nav"></nav>
+    <a href="/">All events</a>
+  </header>
+
+  <main>
+    <h2>Door check-in (staff only)</h2>
+    <p class="muted">Paste or type the ticket code and press Check in.</p>
+    <label for="code">Ticket code</label>
+    <input id="code" type="text" autocomplete="off" spellcheck="false">
+    <button id="scan" type="button">Check in</button>
+    <p id="result" role="status"></p>
+  </main>
+
+  <script type="module" src="/js/nav.js"></script>
+  <script type="module" src="/js/pages/checkin.js"></script>
+</body>
+</html>
