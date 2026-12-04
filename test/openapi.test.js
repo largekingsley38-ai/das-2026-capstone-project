@@ -21,5 +21,5 @@ test('every documented route exists on the router', () => {
 
 test('every router path is documented', () => {
   const documented = new Set(operations.map(({ method, path }) => `${method} ${path}`));
-  assert.equal(documented.size, 20, 'expected 20 documented operations');
+  assert.equal(documented.size, 21, 'expected 21 documented operations');
 });
