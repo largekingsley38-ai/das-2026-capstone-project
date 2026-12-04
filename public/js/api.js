@@ -141,3 +141,14 @@ export async function acceptOffer(entryId) {
   const data = await request('POST', `/api/waitlist/${encodeURIComponent(entryId)}/accept`);
   return { booking: withHold(data.booking) };
 }
+// ---- Tickets and check-in (Build 9) ----
+
+export async function getTicket(reference) {
+  const data = await request('GET', `/api/bookings/${encodeURIComponent(reference)}/ticket`);
+  return data.ticket;
+}
+
+export async function checkIn(code) {
+  const data = await request('POST', '/api/checkin', { code });
+  return data.checkin;
+}
