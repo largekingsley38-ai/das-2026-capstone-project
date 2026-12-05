@@ -1,6 +1,7 @@
 import { readJsonBody } from './body.js';
 import { DomainError } from '../domain/errors.js';
 import { verifyToken } from '../lib/token.js';
+import { signTicket } from '../lib/ticketToken.js';
 
 // Routes only read the request and shape the response.
 // All rules live in the services.
@@ -11,7 +12,7 @@ function bearerToken(req) {
   return header.slice(7).trim();
 }
 
-export function registerApiRoutes(router, { eventService, bookingService, waitlistService, authService, checkinService, tokenSecret }) {
+export function registerApiRoutes(router, { eventService, bookingService, waitlistService, authService, checkinService, tokenSecret, ticketSecret }) {
   // Who is calling? Read from the signed token, never from a plain header.
   const caller = (req) => verifyToken(bearerToken(req), { secret: tokenSecret });
   const callerId = (req) => caller(req).sub;
@@ -37,6 +38,16 @@ export function registerApiRoutes(router, { eventService, bookingService, waitli
     const body = await readJsonBody(req);
     const checkin = await checkinService.checkIn(body?.code);
     return { body: { checkin } };
+  });
+
+  // The owner of a paid booking gets the signed code for their ticket.
+  router.get('/api/bookings/:reference/ticket', async ({ req, params }) => {
+    const booking = await bookingService.getMine(callerId(req), params.reference);
+    if (booking.status !== 'paid' && booking.status !== 'checked_in') {
+      throw new DomainError('INVALID_STATE', 'Only a paid booking has a ticket code');
+    }
+    const code = signTicket(booking.reference, { secret: ticketSecret });
+    return { body: { ticket: { reference: booking.reference, code } } };
   });
 
   router.get('/api/auth/me', async ({ req }) => {

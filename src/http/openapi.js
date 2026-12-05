@@ -60,6 +60,13 @@ export const openApiDocument = {
         responses: { 200: { description: 'A token and the user.', ...json(ref('AuthResult')) }, 401: errorResponse('Wrong email or password (same answer for both).', ['INVALID_CREDENTIALS']) },
       }),
     },
+    '/api/bookings/{reference}/ticket': {
+      get: op('Bookings', 'Get the signed ticket code for a paid booking', 'getTicket', {
+        description: 'Only the person who made the booking gets the code. Staff scan it at /api/checkin. (Build 9)',
+        parameters: [referenceParam],
+        responses: { 200: { description: 'The ticket code.', ...json({ type: 'object', properties: { ticket: { type: 'object' } } }) }, 401: errors.unauthenticated, 403: errors.forbidden, 404: errors.notFound, 409: errorResponse('The booking is not paid.', ['INVALID_STATE']) },
+      }),
+    },
     '/api/checkin': {
       post: op('Bookings', 'Scan a ticket code at the door (staff only)', 'checkIn', {
         description: 'Staff send the code from a ticket. A paid booking is admitted once and becomes checked_in. (Build 9)',

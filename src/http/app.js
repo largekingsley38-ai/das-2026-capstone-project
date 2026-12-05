@@ -122,7 +122,7 @@ export function createApp({
   });
   const authService = createAuthService(repository, { secret: tokenSecret });
   const checkinService = createCheckinService(repository, { ticketSecret });
-  registerApiRoutes(router, { eventService, bookingService, waitlistService, authService, checkinService, tokenSecret });
+  registerApiRoutes(router, { eventService, bookingService, waitlistService, authService, checkinService, tokenSecret, ticketSecret });
 
   const server = createServer(async (req, res) => {
     try {
