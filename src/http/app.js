@@ -18,6 +18,7 @@ import { createClock } from '../lib/clock.js';
 import { config } from '../config.js';
 import { openApiDocument } from './openapi.js';
 import { withSecurityHeaders, headersFor } from './securityHeaders.js';
+import { createRateLimiter } from './rateLimit.js';
 
 // Kept here so older imports of readJsonBody still work.
 export { readJsonBody } from './body.js';
@@ -68,6 +69,7 @@ const STATUS_BY_CODE = {
   ALREADY_CHECKED_IN: 409,
   TICKET_CANCELLED: 409,
   NOT_PAID: 409,
+  RATE_LIMITED: 429,
 };
 
 async function serveStatic(res, pathname) {
@@ -105,6 +107,9 @@ export function createApp({
   clock = createClock(),
   tokenSecret = randomBytes(32).toString('hex'),
   ticketSecret = randomBytes(32).toString('hex'),
+  trustProxy = false,
+  loginLimit = { max: 10, windowMs: 60_000 },
+  checkinLimit = { max: 120, windowMs: 60_000 },
 } = {}) {
   const router = createRouter();
 
@@ -122,6 +127,20 @@ export function createApp({
   });
   const authService = createAuthService(repository, { secret: tokenSecret });
   const checkinService = createCheckinService(repository, { ticketSecret });
+
+  // Limits per IP address: login and check-in attempts.
+  const limiters = {
+    'POST /api/auth/login': createRateLimiter(loginLimit),
+    'POST /api/checkin': createRateLimiter(checkinLimit),
+  };
+  function clientIp(req) {
+    // Behind a hosting proxy the real caller is in x-forwarded-for (the proxy adds the last entry).
+    if (trustProxy) {
+      const forwarded = req.headers['x-forwarded-for'];
+      if (typeof forwarded === 'string' && forwarded) return forwarded.split(',').pop().trim();
+    }
+    return req.socket.remoteAddress ?? 'unknown';
+  }
   registerApiRoutes(router, { eventService, bookingService, waitlistService, authService, checkinService, tokenSecret, ticketSecret });
 
   const server = createServer(async (req, res) => {
@@ -137,6 +156,13 @@ export function createApp({
       }
 
       if (found) {
+        const limiter = limiters[`${req.method} ${pathname}`];
+        if (limiter) {
+          const verdict = limiter.check(clientIp(req));
+          if (!verdict.allowed) {
+            throw new DomainError('RATE_LIMITED', `Too many attempts. Try again in ${verdict.retryAfterSeconds} seconds.`);
+          }
+        }
         const result = await found.handler({ req, params: found.params, url });
         return sendJson(res, result.status ?? 200, result.body);
       }
