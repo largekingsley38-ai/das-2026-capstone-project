@@ -21,7 +21,7 @@ if (!ticketSecret) {
   ticketSecret = randomBytes(32).toString('hex');
   console.log('TICKET_SECRET is not set. Using a temporary one: old ticket codes stop working after a restart.');
 }
-const server = createApp({ repository, tokenSecret, ticketSecret });
+const server = createApp({ repository, tokenSecret, ticketSecret, trustProxy: process.env.TRUST_PROXY === 'true' });
 
 // Every 30 seconds: cancel unpaid bookings that ran out of time.
 const waitlist = createWaitlistService(repository);
