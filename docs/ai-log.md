@@ -156,3 +156,33 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
 ### Still open
 - docs/debugging-exercise.md for Build 8 has not been given to me yet. I have asked my classmates and will ask my instructor.
 - public/js/qr.js for Build 9 is missing.
+
+## Build 9 notes
+
+### What I built (without public/js/qr.js)
+- src/lib/ticketToken.js: signed ticket codes (HMAC-SHA256, own secret TICKET_SECRET, payload is only the booking reference and issue time), with tests (PR #19).
+- checkinService.js and POST /api/checkin, staff only. One atomic update (paid to checked_in) means two simultaneous scans admit exactly one. Tests for a forged code, a duplicate scan, a cancelled booking's code, the wrong role, no token and two simultaneous scans (PR #19).
+- src/http/securityHeaders.js: Content-Security-Policy with no inline scripts, X-Content-Type-Options and Referrer-Policy on every response. The inline script in public/docs.html moved to public/js/docs.js (PR #19).
+- GET /api/bookings/:reference/ticket, a Show ticket code button on tickets.html, and public/checkin.html where staff paste a code (PR #20).
+- src/http/rateLimit.js: per-IP limit on login and check-in, 429 RATE_LIMITED, and a TRUST_PROXY setting (PR #21).
+- .env.example, docs/security-checklist.md and .github/workflows/ci.yml (PR #22).
+- The test count went from 107 to 141.
+
+### How I checked it
+- npm test: 141 pass, 0 fail.
+- I ran the whole path on the running server with curl: pay gave paid, the ticket route gave a code, staff scan 1 gave checked_in, scan 2 gave ALREADY_CHECKED_IN, and an attendee scan gave FORBIDDEN.
+- I opened /docs.html and the home page in Chrome after the security headers went in. Both still load.
+
+### What the AI got wrong or I had to fix
+- The AI first expected the test "every router path is documented" to fail when a route was added without docs. It did not fail. When I read the test, it only checks that the number of documented operations is 19. It never compares them with the router. I changed the number to 20 and then 21. The test is weak and I have not rewritten it.
+- The first security policy would have blocked the API docs page, which has an inline script and loads Scalar from a CDN. I found this by grep before turning it on. The docs page now has its own wider policy (one CDN, still no inline scripts).
+- The docs script still asked for the old UserId scheme from the x-user-id days. I changed it to BearerToken.
+- A patch left one bracket unclosed in app.js. I fixed that line by hand before committing.
+- The AI wrote its first test commands without a cd, and one search for a line in the checklist used the wrong words. Both were caught when I read the output.
+
+### Still open
+- public/js/qr.js was never given to me. I was told to build without it, so the QR picture and the camera scan are not built. Staff paste the code by hand.
+- I have not yet tried the Show ticket code button or /checkin.html in the browser. The server routes behind them are tested.
+- The CI workflow ran on GitHub (a green tick showed on the commit in PR #22). I will confirm it in the Actions tab.
+- The app is not online, and payment is a mock.
+- I have not had an answer on whether AI help recorded in this log is allowed.
