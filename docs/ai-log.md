@@ -183,6 +183,6 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
 ### Still open
 - public/js/qr.js was never given to me. I was told to build without it, so the QR picture and the camera scan are not built. Staff paste the code by hand.
 - I have not yet tried the Show ticket code button or /checkin.html in the browser. The server routes behind them are tested.
-- The CI workflow ran on GitHub (a green tick showed on the commit in PR #22). I will confirm it in the Actions tab.
+- The CI workflow ran on GitHub and its checks passed on PR #23.
 - The app is not online, and payment is a mock.
 - I have not had an answer on whether AI help recorded in this log is allowed.
