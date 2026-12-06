@@ -27,4 +27,4 @@ What is protected and how. Where something is not done, it says so.
 - The app does not do HTTPS itself. The hosting service must provide it.
 - There is no password reset, email check or account lockout.
 - Dependencies have not been audited (npm audit not run).
-- The CI workflow has been written but not yet seen running on GitHub.
+- The CI workflow runs npm test on Node 22 on GitHub. Its checks passed on PR #23.
